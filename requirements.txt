@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+aiofiles
+sqlalchemy
+pydantic
+requests
+schedule
+jinja2

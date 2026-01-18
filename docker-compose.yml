@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  gigafile:
+    build: .
+    container_name: gigafile_clone
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - SMTP_SERVER=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USER=your_email@gmail.com
+      - SMTP_PASSWORD=your_password
+    restart: unless-stopped

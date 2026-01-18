@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GigaFile Clone</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>GigaFile Clone</h1>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="upload">上传文件 (Upload)</div>
+            <div class="tab" data-tab="email">邮件通知 (Email)</div>
+            <div class="tab" data-tab="settings">设置 (Settings)</div>
+        </div>
+
+        <!-- Upload Tab -->
+        <div id="tab-upload" class="content">
+            <div class="dropzone" id="dropzone">
+                <p>将文件拖放到此处，或点击选择文件</p>
+                <p style="font-size: 0.8rem;">(单个文件最大 300GB)</p>
+                <button onclick="document.getElementById('fileInput').click()">选择文件</button>
+                <input type="file" id="fileInput" multiple style="display: none;">
+            </div>
+
+            <div class="input-group">
+                <label>文件保留期限 (Retention)</label>
+                <select id="retentionSelect">
+                    <option value="3">3 天</option>
+                    <option value="5" selected>5 天</option>
+                    <option value="7">7 天</option>
+                    <option value="30">30 天</option>
+                    <option value="100">100 天</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>下载密码 (Password - Optional)</label>
+                <input type="password" id="globalPassword" placeholder="设置所有文件的下载密码">
+            </div>
+
+            <div id="fileList" class="file-list"></div>
+
+            <div class="input-group" style="margin-top: 20px;">
+                <button id="zipBtn" class="btn-primary" style="display: none;">合并打包下载 (Zip & Download)</button>
+            </div>
+        </div>
+
+        <!-- Email Tab -->
+        <div id="tab-email" class="content hidden">
+            <div class="input-group">
+                <label>通知邮箱 (Notification Email)</label>
+                <input type="email" id="emailInput" placeholder="输入您的邮箱地址">
+                <p style="font-size: 0.8rem; color: #718096; margin-top: 5px;">上传完成后将发送下载链接到此邮箱。</p>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="tab-settings" class="content hidden">
+            <p>这里可以添加更多设置选项。</p>
+            <div class="input-group">
+                <label>应用主题</label>
+                <select>
+                    <option>默认 (Light)</option>
+                    <option>暗黑 (Dark)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>成长探索者 Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Fredoka', -apple-system, system-ui, sans-serif;
+            background: #87CEEB;
+            user-select: none;
+            touch-action: manipulation;
+            overflow: hidden;
+        }
+
+        /* 3D Button Utility */
+        .btn-3d {
+            transition: all 0.1s;
+            position: relative;
+            top: 0;
+            border-bottom-width: 6px;
+        }
+
+        .btn-3d:active {
+            top: 4px;
+            border-bottom-width: 2px;
+            transform: scale(0.98);
+        }
+
+        /* Magic Background */
+        .bg-sky {
+            background: linear-gradient(180deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        .anim-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            70% {
+                transform: scale(1.1);
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .anim-pop {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Glass Panel */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.15);
+        }
+
+        .no-scroll::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="h-screen w-screen bg-sky relative text-gray-800">
+
+    <!-- HUD Header -->
+    <header
+        class="fixed top-0 inset-x-0 h-24 glass-panel z-50 rounded-b-[2.5rem] px-6 flex items-center justify-between shadow-lg mx-4 mt-2">
+        <div class="flex items-center gap-4">
+            <div class="relative w-16 h-16">
+                <!-- Circular Progress -->
+                <svg class="w-full h-full transform -rotate-90">
+                    <circle cx="32" cy="32" r="28" stroke="white" stroke-width="6" fill="#3B82F6"
+                        class="shadow-inner" />
+                    <circle id="xp-circle" cx="32" cy="32" r="28" stroke="#FDE047" stroke-width="6" fill="none"
+                        stroke-dasharray="176" stroke-dashoffset="176" stroke-linecap="round"
+                        class="transition-all duration-700" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-white space-y-[-4px]">
+                    <span class="text-[10px] opacity-80 font-bold">LV</span>
+                    <span id="display-level" class="text-2xl font-black">1</span>
+                </div>
+            </div>
+            <!-- HP Bar -->
+            <div class="flex flex-col gap-1 w-40">
+                <div class="flex justify-between text-xs font-bold text-blue-900 px-1">
+                    <span>HP</span>
+                    <span id="display-hp-text">100/100</span>
+                </div>
+                <div class="h-5 bg-white/50 rounded-full p-1 shadow-inner backdrop-blur-sm">
+                    <div id="display-hp-bar"
+                        class="h-full bg-gradient-to-r from-red-400 to-rose-500 rounded-full transition-all duration-300 shadow-sm"
+                        style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div
+            class="flex items-center bg-white/40 px-6 py-2 rounded-full backdrop-blur-md border border-white/50 shadow-sm gap-6">
+            <div class="flex items-center gap-2" title="连胜天数">
+                <span class="text-2xl filter drop-shadow">🔥</span>
+                <span id="display-streak" class="text-xl font-black text-orange-600">0</span>
+            </div>
+            <div class="w-px h-8 bg-black/10"></div>
+            <div class="flex items-center gap-2 cursor-pointer" onclick="navigateTo('view-gacha')">
+                <span class="text-2xl filter drop-shadow">🎟️</span>
+                <span id="display-tickets" class="text-xl font-black text-purple-600">0</span>
+            </div>
+            <div class="w-px h-8 bg-black/10"></div>
+            <div class="flex items-center gap-2">
+                <span class="text-2xl filter drop-shadow">🪙</span>
+                <span id="display-gold" class="text-xl font-black text-yellow-600">0</span>
+            </div>
+        </div>
+
+        <div class="flex gap-3">
+            <a href="../index.html"
+                class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl shadow-md border-b-4 border-gray-200 btn-3d active:shadow-sm">🏠</a>
+            <button onclick="openParentGate()"
+                class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl shadow-md border-b-4 border-gray-200 btn-3d active:shadow-sm">⚙️</button>
+        </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="h-full pt-32 pb-6 px-6 overflow-hidden relative z-10">
+
+        <!-- 1. DASHBOARD -->
+        <div id="view-dashboard" class="flex h-full gap-6">
+            <div class="w-5/12 h-full">
+                <button onclick="navigateTo('view-game'); initGame()"
+                    class="w-full h-full bg-gradient-to-br from-[#6a85b6] to-[#bac8e0] rounded-[2.5rem] relative overflow-hidden group btn-3d shadow-xl border-b-[8px] border-[#4a6596] active:border-b-0 p-8 flex flex-col items-center justify-center text-white">
+                    <div
+                        class="absolute inset-0 bg-[url('https://img.icons8.com/color/480/castle.png')] bg-center bg-no-repeat opacity-20 group-hover:scale-110 transition duration-700">
+                    </div>
+                    <div class="z-10 text-[7rem] mb-4 anim-float drop-shadow-2xl">🏰</div>
+                    <h2 class="z-10 text-5xl font-black tracking-wide drop-shadow-lg">智慧塔</h2>
+                    <span
+                        class="z-10 mt-4 bg-white/20 px-6 py-2 rounded-full font-bold backdrop-blur-sm border border-white/30">点击挑战</span>
+                </button>
+            </div>
+            <div class="w-7/12 h-full grid grid-cols-2 grid-rows-2 gap-6">
+                <!-- Tasks -->
+                <button onclick="navigateTo('view-tasks'); renderTasks()"
+                    class="col-span-2 bg-gradient-to-br from-emerald-400 to-cyan-500 rounded-[2rem] btn-3d border-b-[6px] border-emerald-600 shadow-lg flex items-center px-8 relative overflow-hidden group">
+                    <span class="text-6xl mr-6 filter drop-shadow-lg group-hover:scale-110 transition">📋</span>
+                    <div class="text-left text-white">
+                        <h2 class="text-3xl font-black mb-1">每日任务</h2>
+                        <p class="opacity-90 font-medium">赢取 🎟️ 扭蛋券</p>
+                    </div>
+                    <div class="absolute right-[-20px] bottom-[-20px] text-9xl opacity-10 rotate-12">✓</div>
+                </button>
+                <!-- Gacha -->
+                <button onclick="navigateTo('view-gacha'); renderGacha()"
+                    class="bg-gradient-to-br from-pink-400 to-rose-500 rounded-[2rem] btn-3d border-b-[6px] border-pink-700 shadow-lg flex flex-col items-center justify-center text-white group">
+                    <span class="text-5xl mb-2 anim-float">🎰</span>
+                    <span class="text-2xl font-black">幸运扭蛋</span>
+                </button>
+                <!-- Store -->
+                <button onclick="navigateTo('view-store'); renderStore()"
+                    class="bg-gradient-to-br from-orange-400 to-amber-500 rounded-[2rem] btn-3d border-b-[6px] border-orange-600 shadow-lg flex flex-col items-center justify-center text-white group relative">
+                    <span class="text-5xl mb-2 group-hover:rotate-12 transition">🎁</span>
+                    <span class="text-2xl font-black">兑换店</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. GAME VIEW -->
+        <div id="view-game" class="hidden h-full flex flex-col items-center justify-center relative anim-pop">
+            <button onclick="navigateTo('view-dashboard')"
+                class="absolute top-0 left-0 w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl shadow-sm border-b-4 border-gray-200 btn-3d z-20">🔙</button>
+            <div class="w-full max-w-4xl relative">
+                <div
+                    class="glass-panel rounded-[3rem] p-12 text-center mb-10 transform scale-100 hover:scale-[1.02] transition">
+                    <div id="game-question" class="text-[7rem] font-black text-slate-700 tracking-wider font-mono">?
+                    </div>
+                </div>
+                <div id="game-options" class="grid grid-cols-4 gap-6"></div>
+            </div>
+        </div>
+
+        <!-- 3. GACHA VIEW -->
+        <div id="view-gacha"
+            class="hidden h-full flex items-center justify-center relative anim-pop p-8 glass-panel rounded-[3rem]">
+            <button onclick="navigateTo('view-dashboard')"
+                class="absolute top-6 left-6 w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl shadow-sm border-b-4 border-gray-200 btn-3d z-20">🔙</button>
+            <div class="flex flex-col items-center text-center">
+                <div id="gacha-machine" class="text-[8rem] mb-6 drop-shadow-2xl filter">🔮</div>
+                <div class="mb-10">
+                    <h2 class="text-4xl font-black text-pink-600 mb-2">神奇扭蛋机</h2>
+                    <p class="text-slate-500 font-bold bg-white/50 px-4 py-1 rounded-full">剩余奖券: <span
+                            id="gacha-tickets-count" class="text-purple-600">0</span> 🎟️</p>
+                </div>
+                <button onclick="spinGacha()"
+                    class="px-16 py-6 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full text-white text-3xl font-black shadow-xl btn-3d border-b-[8px] border-purple-700 min-w-[300px]">试手气!</button>
+                <div class="mt-12 bg-white/50 rounded-2xl p-6 w-[30rem]">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">我的收藏</h3>
+                    <div id="sticker-inventory" class="flex flex-wrap justify-center gap-3 min-h-[4rem]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. TASKS VIEW -->
+        <div id="view-tasks" class="hidden h-full relative anim-pop">
+            <div class="glass-panel w-full h-full rounded-[3rem] p-8 flex flex-col">
+                <div class="flex items-center justify-between mb-6">
+                    <button onclick="navigateTo('view-dashboard')"
+                        class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl shadow-sm border-b-4 border-gray-200 btn-3d">🔙</button>
+                    <h2 class="text-3xl font-black text-slate-700">今日任务</h2>
+                    <div class="w-12"></div>
+                </div>
+                <div id="task-list" class="grid grid-cols-2 gap-6 overflow-y-auto p-2"></div>
+            </div>
+        </div>
+
+        <!-- 5. STORE VIEW -->
+        <div id="view-store" class="hidden h-full relative anim-pop">
+            <div class="glass-panel w-full h-full rounded-[3rem] p-8 flex flex-col">
+                <div class="flex items-center justify-between mb-6">
+                    <button onclick="navigateTo('view-dashboard')"
+                        class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-2xl shadow-sm border-b-4 border-gray-200 btn-3d">🔙</button>
+                    <h2 class="text-3xl font-black text-slate-700">奖励兑换</h2>
+                    <div class="w-12"></div>
+                </div>
+                <div id="store-list" class="grid grid-cols-3 gap-6 overflow-y-auto p-2"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modals -->
+    <!-- Password Modal -->
+    <div id="modal-pwd"
+        class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-[110] backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-[2rem] text-center shadow-2xl anim-pop border-4 border-slate-100">
+            <h3 class="text-2xl font-bold mb-4 text-slate-700">🔐 家长验证</h3>
+            <div class="text-sm text-slate-400 mb-4">请输入密码打开管理后台</div>
+            <input type="password" id="input-pwd"
+                class="text-center text-3xl border-2 border-slate-200 rounded-xl p-3 mb-6 w-full outline-none focus:border-blue-400 transition"
+                placeholder="****" inputmode="numeric">
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="document.getElementById('modal-pwd').classList.add('hidden')"
+                    class="py-3 bg-gray-100 text-gray-500 rounded-xl font-bold">取消</button>
+                <button onclick="verifyPwd()"
+                    class="py-3 bg-blue-500 text-white rounded-xl font-bold btn-3d border-b-4 border-blue-700">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Modal -->
+    <div id="modal-admin" class="fixed inset-0 bg-slate-900/95 hidden z-[100] flex backdrop-blur-lg">
+        <!-- Sidebar -->
+        <div class="w-64 bg-slate-800 text-white p-6 flex flex-col gap-4 border-r border-slate-700">
+            <h2 class="text-2xl font-black mb-6 text-blue-400 tracking-wide">🛡️ 家长中心</h2>
+            <button onclick="switchAdminTab('stats')"
+                class="text-left px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 transition font-bold text-slate-200">📊
+                学习数据</button>
+            <button onclick="switchAdminTab('errors')"
+                class="text-left px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 transition font-bold text-slate-200">❌
+                错题本</button>
+            <button onclick="switchAdminTab('settings')"
+                class="text-left px-4 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 transition font-bold text-slate-200">⚙️
+                游戏设置</button>
+            <button onclick="document.getElementById('modal-admin').classList.add('hidden')"
+                class="mt-auto text-left px-4 py-3 rounded-xl bg-red-500/20 text-red-300 hover:bg-red-500/30 transition font-bold border border-red-500/30">🚪
+                退出管理</button>
+        </div>
+        <!-- Content -->
+        <div class="flex-1 bg-slate-50 p-10 overflow-y-auto" id="admin-content">
+            <!-- Dynamic Content -->
+        </div>
+    </div>
+
+    <!-- Feedback Overlay -->
+    <div id="feedback-overlay"
+        class="fixed inset-0 z-[100] hidden flex items-center justify-center pointer-events-none">
+        <div
+            class="bg-white/90 backdrop-blur-xl p-12 rounded-[3rem] shadow-2xl text-center border-8 border-white transform scale-100 anim-pop">
+            <div id="fb-icon" class="text-8xl mb-4">🌟</div>
+            <h2 id="fb-title" class="text-5xl font-black text-slate-800 mb-2">太棒了!</h2>
+            <p id="fb-sub" class="text-2xl font-bold text-slate-500">+10 经验</p>
+        </div>
+    </div>
+
+    <script>
+        const STICKERS = ["🦄", "🤖", "🦖", "👾", "🌈", "🍕", "🌟", "🚀"];
+        const defaultState = { stats: { hp: 100, xp: 0, level: 1, gold: 0, streak: 0, tickets: 0, totalCorrect: 0, lastLogin: null }, inventory: [], logs: { errors: [] }, settings: { maxNum: 20, types: { add: true, sub: true, mul: false, comp: false } } };
+        let state = JSON.parse(localStorage.getItem('kg_state_v3')) || defaultState;
+        if (!state.logs) state.logs = { errors: [] }; // migrate
+
+        function save() { localStorage.setItem('kg_state_v3', JSON.stringify(state)); updateHUD(); }
+        function r(n) { return Math.floor(Math.random() * (n + 1)); }
+
+        // --- HUD ---
+        function updateHUD() {
+            const s = state.stats;
+            const pct = (s.xp % 100) / 100;
+            const circle = document.getElementById('xp-circle');
+            const dash = 176;
+            circle.style.strokeDashoffset = dash - (dash * pct);
+            document.getElementById('display-level').innerText = s.level;
+            document.getElementById('display-hp-text').innerText = `${s.hp}/100`;
+            document.getElementById('display-hp-bar').style.width = `${s.hp}%`;
+            document.getElementById('display-streak').innerText = s.streak;
+            document.getElementById('display-tickets').innerText = s.tickets;
+            document.getElementById('display-gold').innerText = s.gold;
+            const tk = document.getElementById('gacha-tickets-count');
+            if (tk) tk.innerText = s.tickets;
+        }
+
+        function navigateTo(id) {
+            document.querySelectorAll('main > div').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(id);
+            target.classList.remove('hidden');
+            target.classList.remove('anim-pop');
+            void target.offsetWidth;
+            target.classList.add('anim-pop');
+        }
+
+        // --- GAME ENGINE (Restored V2 Logic) ---
+        function initGame() {
+            if (state.stats.hp > 0) generateQuestion();
+            else alert("体力不足! 请休息一下或去完成任务回血。");
+        }
+
+        function generateQuestion() {
+            const s = state.settings;
+            const types = [];
+            if (s.types.add) types.push('add');
+            if (s.types.sub) types.push('sub');
+            if (s.types.mul) types.push('mul');
+            if (s.types.comp) types.push('comp');
+            if (types.length === 0) types.push('add'); // Fallback
+
+            const type = types[Math.floor(Math.random() * types.length)];
+            const max = s.maxNum;
+            let qStr = '', ans = 0, isComp = false;
+
+            if (type === 'add') {
+                const a = r(max / 2), b = r(max / 2);
+                qStr = `${a} + ${b} = ?`; ans = a + b;
+            } else if (type === 'sub') {
+                const a = r(max), b = r(a);
+                qStr = `${a} - ${b} = ?`; ans = a - b;
+            } else if (type === 'mul') {
+                const a = r(9) + 1, b = r(9) + 1;
+                qStr = `${a} × ${b} = ?`; ans = a * b;
+            } else if (type === 'comp') {
+                const a = r(max), b = r(max);
+                qStr = `${a} <span class='text-blue-500'>?</span> ${b}`;
+                ans = a > b ? '>' : (a < b ? '<' : '=');
+                isComp = true;
+            }
+
+            document.getElementById('game-question').innerHTML = qStr;
+            renderOptions(ans, isComp);
+        }
+
+        function renderOptions(correct, isComp) {
+            const cont = document.getElementById('game-options');
+            cont.innerHTML = '';
+            let pool = new Set([correct]);
+            if (isComp) { pool = new Set(['>', '<', '=']); }
+            else {
+                while (pool.size < 4) {
+                    let fake = correct + (r(10) - 5);
+                    if (fake >= 0 && fake !== correct) pool.add(fake);
+                }
+            }
+
+            Array.from(pool).sort(() => Math.random() - 0.5).forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "h-32 bg-white rounded-3xl text-5xl font-black text-slate-700 shadow-md border-b-[6px] border-slate-200 btn-3d hover:bg-slate-50";
+                btn.innerText = opt;
+                btn.onclick = () => checkAns(opt, correct, btn);
+                cont.appendChild(btn);
+            });
+        }
+
+        function checkAns(sel, cor, btn) {
+            if (String(sel) === String(cor)) {
+                btn.className = "h-32 bg-green-500 rounded-3xl text-5xl font-black text-white shadow-md border-b-[6px] border-green-700 btn-3d";
+                state.stats.xp += 10;
+                state.stats.totalCorrect = (state.stats.totalCorrect || 0) + 1;
+                feedback("太棒了!", "+10 经验", "🌟");
+                save();
+                setTimeout(generateQuestion, 1000);
+            } else {
+                btn.className = "h-32 bg-red-500 rounded-3xl text-5xl font-black text-white shadow-md border-b-[6px] border-red-700 btn-3d";
+                state.stats.hp = Math.max(0, state.stats.hp - 10);
+
+                // Log Error
+                state.logs.errors.unshift({ q: document.getElementById('game-question').innerText, a: sel, t: new Date().toLocaleString() });
+                if (state.logs.errors.length > 50) state.logs.errors.pop();
+
+                feedback("哎呀!", "-10 生命", "💥");
+                save();
+            }
+        }
+
+        // --- TASKS & GACHA ---
+        const TASKS = [
+            { txt: "整理书包", icon: "🎒", r: 20 },
+            { txt: "阅读20分钟", icon: "📚", r: 30 },
+            { txt: "运动30分钟", icon: "⚽", r: 40 },
+            { txt: "帮做家务", icon: "🧹", r: 50 },
+        ];
+        function renderTasks() {
+            document.getElementById('task-list').innerHTML = TASKS.map((t, i) => `
+                <div class="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="text-4xl bg-slate-100 p-3 rounded-2xl">${t.icon}</div>
+                        <div class="font-bold text-slate-700">${t.txt}</div>
+                    </div>
+                    <button onclick="completeTask(${i}, ${t.r})" class="px-6 py-3 bg-blue-500 text-white rounded-xl font-bold btn-3d border-b-4 border-blue-700">+${t.r}</button>
+                </div>
+            `).join('');
+        }
+        function completeTask(i, r) {
+            state.stats.gold += r;
+            state.stats.tickets += 1;
+            save();
+            feedback("任务完成!", `+${r} 金币`, "✅");
+        }
+        function renderGacha() {
+            document.getElementById('sticker-inventory').innerHTML = state.inventory.map(s => `<span class="text-4xl filter drop-shadow hover:scale-125 transition inline-block">${s}</span>`).join('');
+        }
+        function spinGacha() {
+            if (state.stats.tickets > 0) {
+                state.stats.tickets--;
+                const s = STICKERS[Math.floor(Math.random() * STICKERS.length)];
+                state.inventory.push(s);
+                save();
+                renderGacha();
+                feedback("恭喜获得", s, "🎁");
+            } else {
+                alert("没有扭蛋券啦！");
+            }
+        }
+        function renderStore() {
+            document.getElementById('store-list').innerHTML = `<div class="col-span-3 text-center text-gray-400 font-bold mt-10">商城装修中...</div>`;
+        }
+
+        // --- ADMIN & AUTH ---
+        function openParentGate() { document.getElementById('modal-pwd').classList.remove('hidden'); }
+        function verifyPwd() {
+            if (document.getElementById('input-pwd').value === '1234') {
+                document.getElementById('modal-pwd').classList.add('hidden');
+                document.getElementById('modal-admin').classList.remove('hidden');
+                switchAdminTab('stats');
+            } else { alert('密码错误'); }
+        }
+
+        function switchAdminTab(tab) {
+            const content = document.getElementById('admin-content');
+            if (tab === 'stats') {
+                content.innerHTML = `
+                    <h3 class="text-xl font-bold mb-4 text-slate-700">📊 学习数据概览</h3>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <div class="text-slate-400 text-sm font-bold mb-1">累计答对</div>
+                            <div class="text-4xl font-black text-green-500">${state.stats.totalCorrect || 0}</div>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <div class="text-slate-400 text-sm font-bold mb-1">当前连胜</div>
+                            <div class="text-4xl font-black text-orange-500">${state.stats.streak} 天</div>
+                        </div>
+                    </div>
+                `;
+            } else if (tab === 'errors') {
+                const logs = state.logs.errors.map(e => `
+                    <div class="bg-white p-4 rounded-xl shadow-sm mb-3 border-l-4 border-red-400">
+                        <div class="font-bold text-slate-800 text-lg mb-1">${e.q}</div>
+                        <div class="text-sm text-slate-500 flex justify-between">
+                            <span>误答: <span class="text-red-500 font-bold">${e.a}</span></span>
+                            <span>${e.t}</span>
+                        </div>
+                    </div>
+                `).join('') || '<div class="text-slate-400 font-bold text-center py-10">太棒了，暂无错题！🎉</div>';
+                content.innerHTML = `<h3 class="text-xl font-bold mb-4 text-slate-700">❌ 错题本</h3>${logs}`;
+            } else if (tab === 'settings') {
+                content.innerHTML = `
+                    <h3 class="text-xl font-bold mb-4 text-slate-700">⚙️ 难度设置</h3>
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                        <label class="block text-sm font-bold text-slate-500 mb-3">数字范围: <span id="val-max" class="text-blue-500">${state.settings.maxNum}</span></label>
+                        <input type="range" min="10" max="100" step="10" value="${state.settings.maxNum}" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" onchange="state.settings.maxNum=parseInt(this.value); save(); document.getElementById('val-max').innerText=this.value">
+                    </div>
+                    <div class="space-y-3">
+                        ${Object.keys(state.settings.types).map(k => `
+                            <label class="flex items-center gap-3 bg-white p-4 rounded-2xl border border-slate-200 cursor-pointer hover:border-blue-300 transition">
+                                <input type="checkbox" class="w-6 h-6 rounded text-blue-500 focus:ring-blue-500" ${state.settings.types[k] ? 'checked' : ''} onchange="state.settings.types.${k}=this.checked; save()">
+                                <span class="capitalize font-bold text-slate-700">${k === 'add' ? '➕ 加法' : k === 'sub' ? '➖ 减法' : k === 'mul' ? '✖️ 乘法' : '⚖️ 大小比较'}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
+            }
+        }
+
+        function feedback(t, s, i) {
+            const el = document.getElementById('feedback-overlay');
+            document.getElementById('fb-title').innerText = t;
+            document.getElementById('fb-sub').innerText = s;
+            document.getElementById('fb-icon').innerText = i;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 1200);
+        }
+
+        window.onload = updateHUD;
+    </script>
+</body>
+
+</html>
