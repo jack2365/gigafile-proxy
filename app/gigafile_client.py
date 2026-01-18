@@ -3,7 +3,7 @@ import re
 import uuid
 import math
 import asyncio
-import aiofiles
+import os
 from fastapi import UploadFile, HTTPException
 
 class GigaFileClient:
@@ -25,37 +25,49 @@ class GigaFileClient:
             print(f"Error getting server: {e}")
             raise HTTPException(status_code=502, detail="Failed to connect to GigaFile upstream")
 
-    async def upload_stream(self, file: UploadFile, filename: str, retention_days: int = 5):
+    def create_zip(self, file_urls: list, dl_keys: list, zip_name: str, password: str = None, retention_days: str = "5"):
         try:
-            # 1. Get Server (Blocking I/O in thread pool)
-            loop = asyncio.get_event_loop()
-            server = await loop.run_in_executor(None, self._get_server)
+            # We need a server to hit. Usually it's the server of the first file or any active server.
+            # We'll regex the server from the first URL
+            if not file_urls:
+                raise Exception("No file URLs provided")
             
-            # 2. Setup IDs
-            token = uuid.uuid1().hex
+            first_url = file_urls[0]
+            server_match = re.search(r'https://(.+?)\.gigafile\.nu/', first_url)
+            if server_match:
+                server = server_match.group(1) + ".gigafile.nu"
+            else:
+                # Fallback to fetching a fresh one
+                server = self._get_server()
+
+            url = f"https://{server}/matomete_get_url.php"
             
-            # 3. We don't know the exact size if streaming from connection, 
-            #    BUT GigaFile expects 'chunks' count.
-            #    If we can't get size, we might fail. 
-            #    FastAPI UploadFile usually has size if it's spooled or in memory.
-            #    If it's truly streaming from client, file.size might not be available or 0.
+            data = {
+                "file_name": zip_name,
+                "dlkey": password if password else "",
+                "lifetime": str(retention_days)
+            }
             
-            #    Workaround: For this PoC, we might need to read the whole file to temp 
-            #    OR valid approach: GigaFile likely uses chunks for progress. 
-            #    We can try to upload with "unknown" chunks or just a high number?
-            #    Actually, the protocol sends "chunk" index and "chunks" total.
-            #    If we do strictly streaming proxy, we might need to buffer.
+            # Prepare payload
+            payload = []
+            for k, v in data.items():
+                payload.append((k, v))
             
-            #    Let's assume for now we save to temp file first (as per existing FileManager logic)
-            #    THEN upload to GigaFile to ensure reliability.
-            #    Or we read the Content-Length header from the request?
+            for u in file_urls:
+                payload.append(('urls[]', u))
             
-            #    Let's stick to: Save to temp -> Upload -> Delete temp.
-            #    This is safer for "Proxy" reliability.
-            pass 
+            for k in dl_keys:
+                payload.append(('dlkeys[]', k))
+                
+            resp = self.session.post(url, data=payload, headers=self.headers)
+            resp.raise_for_status()
+            
+            # Response is JSON: {"url": "...", "delkey": "...", "file_name": "..."}
+            return resp.json()
 
         except Exception as e:
-            raise e
+            print(f"Error creating zip: {e}")
+            raise HTTPException(status_code=502, detail="Failed to create zip on GigaFile")
 
     def upload_file_sync(self, file_path: str, filename: str, retention_days: int = 5):
         server = self._get_server()
@@ -94,4 +106,50 @@ class GigaFileClient:
                     pass
         
         return final_response
-import os
+
+    def send_email(self, file_urls: list, file_names: list, file_dl_keys: list, file_del_keys: list, recipient_email: str, memo: str = ""):
+        try:
+            # Resolve server from first URL
+            if not file_urls:
+                 return False
+                 
+            first_url = file_urls[0]
+            server_match = re.search(r'https://(.+?)\.gigafile\.nu/', first_url)
+            if server_match:
+                server = server_match.group(1) + ".gigafile.nu"
+            else:
+                server = self._get_server()
+            
+            url = f"https://{server}/send_mail.php"
+            
+            # Construct 'files' structure expected by GigaFile
+            # files[0][url], files[0][dlkey], etc.
+            
+            payload = {
+                "memo": memo,
+                "addr": recipient_email
+            }
+            
+            # requests handles nested dicts/lists in data? No, usually needs manual formatting for PHP arrays if not JSON.
+            # GigaFile likely expects standard form-data with array keys: files[0][url]
+            
+            data_payload = []
+            data_payload.append(("memo", memo))
+            data_payload.append(("addr", recipient_email))
+            
+            for i, (u, n, k, d) in enumerate(zip(file_urls, file_names, file_dl_keys, file_del_keys)):
+                 data_payload.append((f"files[{i}][url]", u))
+                 data_payload.append((f"files[{i}][name]", n))
+                 data_payload.append((f"files[{i}][dlkey]", k if k else ""))
+                 data_payload.append((f"files[{i}][delkey]", d))
+            
+            # We assume no 'matomete' (zip) for individual emails, or frontend handles it as a "file"
+            
+            resp = self.session.post(url, data=data_payload, headers=self.headers)
+            resp.raise_for_status()
+            
+            return resp.status_code == 200
+
+        except Exception as e:
+            print(f"Error sending email: {e}")
+            raise HTTPException(status_code=502, detail="Failed to send email via GigaFile")

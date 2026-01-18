@@ -2,6 +2,7 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTa
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 import os
 import shutil
 import asyncio
@@ -94,3 +95,61 @@ async def upload_file(
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
+
+@app.post("/zip")
+async def create_zip(
+    file_urls: str = Form(...), # Comma separated URLs
+    zip_name: str = Form(...),
+    password: str = Form(None),
+    retention_days: str = Form("5")
+):
+    # Split URLs and prepare for GigaFile API
+    urls = file_urls.split(",")
+    dl_keys = [""] * len(urls) # Empty passwords for now
+    
+    try:
+        # Run in thread pool
+        loop = asyncio.get_event_loop()
+        result = await loop.run_in_executor(
+            None, 
+            gigafile_client.create_zip,
+            urls,
+            dl_keys,
+            zip_name,
+            password,
+            retention_days
+        )
+        
+        return {
+            "status": "success",
+            "download_url": result['url'],
+            "delete_key": result.get('delkey'),
+            "file_name": result.get('file_name')
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+class EmailRequest(BaseModel):
+    recipient_email: str
+    memo: str = ""
+    files: list[dict] # [{url, name, dlkey, delkey}]
+
+@app.post("/email")
+async def send_email_proxy(req: EmailRequest):
+    # Prepare lists for client
+    urls = [f.get('url') for f in req.files]
+    names = [f.get('name') for f in req.files]
+    dl_keys = [f.get('dlkey') for f in req.files]
+    del_keys = [f.get('delkey') for f in req.files]
+    
+    try:
+        loop = asyncio.get_event_loop()
+        success = await loop.run_in_executor(
+            None,
+            gigafile_client.send_email,
+            urls, names, dl_keys, del_keys, req.recipient_email, req.memo
+        )
+        return {"status": "success" if success else "failed"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

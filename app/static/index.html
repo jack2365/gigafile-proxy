@@ -4,78 +4,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GigaFile Clone</title>
+    <title>GigaFile Pro</title>
     <link rel="stylesheet" href="/static/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
 </head>
 
 <body>
 
     <div class="container">
         <header>
-            <h1>GigaFile Clone</h1>
+            <h1>GigaFile Pro</h1>
+            <p class="subtitle">Secure, Fast & Elegant File Transfer</p>
         </header>
 
-        <div class="tabs">
-            <div class="tab active" data-tab="upload">上传文件 (Upload)</div>
-            <div class="tab" data-tab="email">邮件通知 (Email)</div>
-            <div class="tab" data-tab="settings">设置 (Settings)</div>
+        <!-- Main Upload Area -->
+        <div class="dropzone" id="dropzone">
+            <i class="fas fa-cloud-upload-alt" style="font-size: 48px; color: var(--primary); margin-bottom: 10px;"></i>
+            <p>Drag & Drop files here</p>
+            <p style="font-size: 0.8rem; opacity: 0.7;">or click to browse (Max 300GB)</p>
+            <input type="file" id="fileInput" multiple style="display: none;">
         </div>
 
-        <!-- Upload Tab -->
-        <div id="tab-upload" class="content">
-            <div class="dropzone" id="dropzone">
-                <p>将文件拖放到此处，或点击选择文件</p>
-                <p style="font-size: 0.8rem;">(单个文件最大 300GB)</p>
-                <button onclick="document.getElementById('fileInput').click()">选择文件</button>
-                <input type="file" id="fileInput" multiple style="display: none;">
-            </div>
-
+        <div class="settings-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
             <div class="input-group">
-                <label>文件保留期限 (Retention)</label>
+                <label>Retention</label>
                 <select id="retentionSelect">
-                    <option value="3">3 天</option>
-                    <option value="5" selected>5 天</option>
-                    <option value="7">7 天</option>
-                    <option value="30">30 天</option>
-                    <option value="100">100 天</option>
+                    <option value="3">3 Days</option>
+                    <option value="5" selected>5 Days</option>
+                    <option value="7">7 Days</option>
+                    <option value="30">30 Days</option>
+                    <option value="100">100 Days</option>
                 </select>
             </div>
-
             <div class="input-group">
-                <label>下载密码 (Password - Optional)</label>
-                <input type="password" id="globalPassword" placeholder="设置所有文件的下载密码">
-            </div>
-
-            <div id="fileList" class="file-list"></div>
-
-            <div class="input-group" style="margin-top: 20px;">
-                <button id="zipBtn" class="btn-primary" style="display: none;">合并打包下载 (Zip & Download)</button>
+                <label>Password (Optional)</label>
+                <input type="password" id="globalPassword" placeholder="Protection Key">
             </div>
         </div>
 
-        <!-- Email Tab -->
-        <div id="tab-email" class="content hidden">
+        <!-- File List -->
+        <div id="fileList" class="file-list"></div>
+
+        <!-- Zip Button -->
+        <button id="zipBtn" class="btn-primary" style="margin-top: 20px; display: none;">
+            <i class="fas fa-file-archive"></i> Merge all into Zip
+        </button>
+
+        <!-- Email Section -->
+        <div class="email-section">
             <div class="input-group">
-                <label>通知邮箱 (Notification Email)</label>
-                <input type="email" id="emailInput" placeholder="输入您的邮箱地址">
-                <p style="font-size: 0.8rem; color: #718096; margin-top: 5px;">上传完成后将发送下载链接到此邮箱。</p>
+                <label><i class="fas fa-envelope"></i> Email Notification (Direct)</label>
+                <input type="email" id="emailInput" placeholder="recipient@example.com (Auto-send on finish)">
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 5px;">
+                    Enter an email to automatically send download links when upload completes.
+                </p>
             </div>
         </div>
 
-        <!-- Settings Tab -->
-        <div id="tab-settings" class="content hidden">
-            <p>这里可以添加更多设置选项。</p>
-            <div class="input-group">
-                <label>应用主题</label>
-                <select>
-                    <option>默认 (Light)</option>
-                    <option>暗黑 (Dark)</option>
-                </select>
+        <!-- History Section -->
+        <div class="history-section" id="historySection" style="display: none;">
+            <div class="history-title">
+                <span><i class="fas fa-history"></i> Upload History</span>
+                <button class="btn-small" onclick="clearHistory()"
+                    style="color: var(--danger); border-color: var(--danger);"><i class="fas fa-trash"></i>
+                    Clear</button>
             </div>
+            <div id="historyList" class="file-list"></div>
         </div>
+
     </div>
 
+    <!-- Scripts -->
+    <script src="/static/qrcode.min.js"></script>
     <script src="/static/script.js"></script>
 </body>
 
